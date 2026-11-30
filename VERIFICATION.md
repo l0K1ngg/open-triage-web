@@ -202,3 +202,18 @@ not a site bug — the page never loads in the sandboxed browser:
   bridge page. Fix in progress: move the peer site to Netlify (free tier,
   serves `.html` as `text/html`), then repoint the main site's peer URL to
   the Netlify address and re-verify the peer call.
+- Peer moved to Netlify: https://superlative-tartufo-982fd3.netlify.app
+  (team "xiaoxiaokewei's team", deploys from repo `l0K1ngg/open-triage-peer`
+  main branch). Main site repointed to it (main c86ed97). Live check then
+  showed the peer call failing differently — "Failed to fetch" at the
+  manifest-fetch step, not a timeout. Two causes, both fixed and
+  redeployed (main d417695, peer e452258):
+  (a) the repoint push had overwritten the peer manifest's `allowed_peers`
+  back to localhost (the fresh staging script forgot that rewrite);
+  corrected to `["https://l0k1ngg.github.io"]`;
+  (b) Netlify sends no CORS headers by default, so the main site's
+  cross-origin fetch of the peer manifest was blocked; added
+  `peer/_headers` (`/*` → `Access-Control-Allow-Origin: *`). Verified
+  live on Netlify: manifest `allowed_peers` is the Pages origin and both
+  the manifest and bridge.html carry `Access-Control-Allow-Origin: *`
+  (bridge still `text/html`). Live peer-call re-verification was running.

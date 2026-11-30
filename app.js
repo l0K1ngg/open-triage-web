@@ -75,6 +75,12 @@
       }
       window.addEventListener('message', onMessage);
       iframe.addEventListener('error', function () { finish(new Error('Could not load the peer bridge at ' + origin + '.')); });
+      // The bridge only answers 'peer-ready' to a 'ping', and it only listens
+      // once its scripts have loaded — so ping on the iframe load event.
+      // (Without this, caller and bridge wait for each other forever.)
+      iframe.addEventListener('load', function () {
+        try { iframe.contentWindow.postMessage({ type: 'ping' }, origin); } catch (e) { finish(new Error('Could not reach the peer bridge at ' + origin + '.')); }
+      });
       document.body.appendChild(iframe);
     });
   }
