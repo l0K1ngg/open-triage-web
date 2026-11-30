@@ -163,3 +163,42 @@ not a site bug — the page never loads in the sandboxed browser:
   in both manifests; the peer protocol requires HTTPS in production.
 - Nothing has been deployed publicly, no repo created, nothing registered
   or submitted on Devpost, no video recorded — those are later steps.
+
+## 7. Deployment and the subpath fix (2026-11-30, after §1–§6)
+
+- Deployed: main site → GitHub Pages at
+  https://l0k1ngg.github.io/open-triage-web/ (public repo
+  `l0K1ngg/open-triage-web`, Pages: main branch, `/(root)`); peer site →
+  jsDelivr CDN at `https://cdn.jsdelivr.net/gh/l0K1ngg/open-triage-peer@main/`
+  (public repo `l0K1ngg/open-triage-peer`) as the second origin. `deploy.sh`
+  copies the tree, rewrites the localhost peer URLs to these production
+  URLs, and pushes (clone → replace contents → push, so repeat deploys
+  work). A fine-grained PAT "Open Triage push" (expires 2026-12-30,
+  Contents read/write on both repos) was created for the push; its value is
+  in Li's Gmail (subject "github token open triage", 2026-11-30 16:14).
+- Live check (cloud browser, real Pages site) found a base-path bug:
+  `app.js` and `bridge/bridge.js` used `window.location.origin + '/'` as the
+  site base, so on Pages the network file was requested from the domain
+  root (`https://l0k1ngg.github.io/agents/open_triage.network.json` → 404)
+  and the chat never loaded; the peer call never ran either. Files
+  themselves all loaded (manifest, network JSON, peer manifest on jsDelivr).
+- Fix: resolve the site base against the page's own directory —
+  `new URL('./', window.location.href)` in `app.js`, `new URL('../',
+  window.location.href)` in `bridge/bridge.js` (it lives at `/bridge/`).
+  Synced to `peer/bridge/bridge.js` with `scripts/sync-shared.mjs`.
+  Local suites re-run after the fix: still 41/41 and 18/18 (jsdom had to be
+  reinstalled to `/tmp/oaw-jsdom` first — `/tmp` does not persist).
+  Re-pushed both repos (main 355d99c, peer d9c1ef3); live re-verification in
+  a real browser was running at the time of writing.
+- Live re-verification (16:29–16:33 AEDT) confirmed the fix: network loads,
+  "Triage TASK-1" answers 71/100 High with the correct factors, and the
+  "Call this network" address is the full
+  `https://l0k1ngg.github.io/open-triage-web/open_triage`. BUT the peer
+  call still timed out three times ("Peer at https://cdn.jsdelivr.net did
+  not answer in time."). Root cause found by header check: jsDelivr serves
+  `.html` as `Content-Type: text/plain` (plus `nosniff`), so the peer
+  bridge page never executes as HTML in the iframe and never answers the
+  ping. jsDelivr is fine for the peer's JSON files but cannot host the
+  bridge page. Fix in progress: move the peer site to Netlify (free tier,
+  serves `.html` as `text/html`), then repoint the main site's peer URL to
+  the Netlify address and re-verify the peer call.
