@@ -217,3 +217,13 @@ not a site bug — the page never loads in the sandboxed browser:
   live on Netlify: manifest `allowed_peers` is the Pages origin and both
   the manifest and bridge.html carry `Access-Control-Allow-Origin: *`
   (bridge still `text/html`). Live peer-call re-verification was running.
+- Live re-verification (17:16–17:20 AEDT) showed the manifest fetch now
+  succeeds (no CORS errors in the trace) but the peer call still timed out
+  at the bridge step. Root cause: a deadlocked handshake — the bridge only
+  answers `peer-ready` to a `ping`, but the caller (`app.js`
+  `createPeerFrame`) never sent a `ping`; it only listened. No test ever
+  covered the allow-path peer call through the iframe, so this was never
+  caught. Fix: send `{ type: 'ping' }` on the iframe `load` event in
+  `app.js`. Local suites re-run: still 41/41 and 18/18. Re-pushed main
+  (0396e4f; peer unchanged); confirmed the live Pages app.js contains the
+  fix. Live peer-call re-verification was running.

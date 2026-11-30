@@ -63,10 +63,14 @@
         if (err) reject(err); else resolve(result);
       }
       function onMessage(event) {
+        var d = event.data || {};
+        if (d.type === 'peer-ready' || d.type === 'peer-result') {
+          onTrace({ kind: 'peer-msg', detail: { type: d.type, origin: event.origin, expected: origin, sourceMatches: event.source === iframe.contentWindow } });
+        }
         if (event.origin !== origin) return;
         if (event.source !== iframe.contentWindow) return;
-        var d = event.data || {};
         if (d.type === 'peer-ready') {
+          onTrace({ kind: 'peer-ready', detail: { origin: origin } });
           iframe.contentWindow.postMessage({ type: 'run-peer', requestId: requestId, network: networkName, request: request }, origin);
         } else if (d.type === 'peer-result' && d.requestId === requestId) {
           if (d.error) finish(new Error(d.error));
@@ -79,7 +83,8 @@
       // once its scripts have loaded — so ping on the iframe load event.
       // (Without this, caller and bridge wait for each other forever.)
       iframe.addEventListener('load', function () {
-        try { iframe.contentWindow.postMessage({ type: 'ping' }, origin); } catch (e) { finish(new Error('Could not reach the peer bridge at ' + origin + '.')); }
+        onTrace({ kind: 'peer-frame-load', detail: { origin: origin, src: iframe.src } });
+        try { iframe.contentWindow.postMessage({ type: 'ping' }, origin); onTrace({ kind: 'peer-ping-sent', detail: { origin: origin } }); } catch (e) { finish(new Error('Could not reach the peer bridge at ' + origin + '.')); }
       });
       document.body.appendChild(iframe);
     });
