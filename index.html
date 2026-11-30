@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open Triage Web — an open agentic website</title>
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">Open Triage Web</div>
+  <div class="tagline">Triage you can audit — as an open agent network</div>
+  <nav class="topnav">
+    <a href="./agents/open_triage.network.json">Network JSON</a>
+    <a href="./agent-manifest.json">Manifest</a>
+    <a href="./links.json">Links</a>
+    <a href="./README.md">README</a>
+  </nav>
+  <span class="spec-badge">Open Agentic Web · MVP 0.3</span>
+</header>
+
+<main>
+  <section class="card tasks" aria-label="Tasks">
+    <h2>Tasks</h2>
+    <p class="hint">Sample tasks. Click <strong>Triage</strong> on a row to ask the network about it, or type in the chat.</p>
+    <table id="task-table">
+      <thead><tr><th>Key</th><th>Title</th><th>Type</th><th>Status</th><th>Priority</th><th>Assignee</th><th>Due</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p class="hint" id="boot-status">Loading the agent network…</p>
+  </section>
+
+  <section class="card chat" aria-label="Chat with the agent network">
+    <h2>Ask the triage network</h2>
+    <div id="mode-line" class="mode-line">Mode: deterministic — no key needed.</div>
+    <div id="messages" class="messages" aria-live="polite"></div>
+    <div id="chips" class="chips"></div>
+    <form id="chat-form">
+      <input id="chat-input" type="text" placeholder="Triage TASK-1, or: What should I work on next?" autocomplete="off">
+      <button type="submit" id="send-btn">Send</button>
+    </form>
+    <details class="trace">
+      <summary>Execution trace (observable execution, spec §5)</summary>
+      <ol id="trace-log"></ol>
+      <button type="button" id="trace-clear">Clear trace</button>
+    </details>
+  </section>
+
+  <section class="card settings" aria-label="Model settings">
+    <h2>Model settings</h2>
+    <p class="hint">The network runs <strong>deterministically</strong> with no key. Optionally, bring your own key and the front agent will use an LLM instead — the same site actions, the same tools.</p>
+    <label class="radio"><input type="radio" name="llm-mode" value="deterministic" checked> Deterministic — no key</label>
+    <label class="radio"><input type="radio" name="llm-mode" value="byok"> Bring your own key (LLM)</label>
+    <div id="byok-fields" class="byok-fields" hidden>
+      <label>Router base URL <input id="llm-base" type="url" placeholder="https://api.openai.com/v1"></label>
+      <label>Model <input id="llm-model" type="text" placeholder="gpt-4o-mini"></label>
+      <label>API key <input id="llm-key" type="password" placeholder="sk-…" autocomplete="off"></label>
+      <p class="hint">Your key stays in this browser and is sent only to the router above. It is never sent to a peer site, and never appears in the trace. (Spec §4.)</p>
+    </div>
+    <div class="row">
+      <button type="button" id="llm-save">Save settings</button>
+      <button type="button" id="llm-delete">Delete saved key</button>
+    </div>
+    <p class="hint" id="llm-status">Active router: deterministic (no key).</p>
+  </section>
+
+  <section class="card peers" aria-label="Peer networks">
+    <h2>Peer networks</h2>
+    <p class="hint">This network can call the peer below. The runtime asks you first, and your key — if any — is never sent to the peer. (Spec §3.2.)</p>
+    <div class="peer-row">
+      <div><strong>Peer Triage Helper</strong><br><code>https://cdn.jsdelivr.net/gh/l0K1ngg/open-triage-peer@main/peer_triage</code></div>
+      <button type="button" id="peer-ask">Ask the peer helper</button>
+    </div>
+    <h3>Call any peer network</h3>
+    <label>Peer network URL <input id="peer-url" type="url" placeholder="https://cdn.jsdelivr.net/gh/l0K1ngg/open-triage-peer@main/peer_triage"></label>
+    <label>Request <input id="peer-request" type="text" placeholder="Score PEER-1"></label>
+    <button type="button" id="peer-call">Call peer network</button>
+    <p class="hint" id="peer-status"></p>
+  </section>
+
+  <section class="card callme" aria-label="Call this network">
+    <h2>Call this network from another site</h2>
+    <p class="hint">Any agentic website can load this network by URL — the last path segment is the network name, and the manifest is fetched from the site base. (Spec §3.2.)</p>
+    <p><code id="call-url"></code> <button type="button" id="call-copy">Copy</button></p>
+    <p class="hint">Published files: <a href="./agent-manifest.json">agent-manifest.json</a> · <a href="./agents/open_triage.network.json">open_triage.network.json</a> · <a href="./links.json">links.json</a> · <a href="./bridge/bridge.html">bridge/bridge.html</a></p>
+  </section>
+</main>
+
+<footer>
+  <p>Open Triage Web — open source (MIT). Built for the <a href="https://cognizant-agenticweb.devpost.com/">Open Agentic Web Challenge</a>. Conforms to the <a href="https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/worldwide_agentic_web_mvp_spec.md">Minimum Viable Specification for a Worldwide Agentic Web, MVP Profile 0.3</a>. No paid services, no hard-coded keys.</p>
+</footer>
+
+<dialog id="consent-dialog">
+  <form method="dialog">
+    <h3>Contact another agent site?</h3>
+    <p id="consent-body"></p>
+    <div class="row">
+      <button type="submit" value="allow" id="consent-allow">Allow</button>
+      <button type="submit" value="deny" id="consent-deny">Decline</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="confirm-dialog">
+  <form method="dialog">
+    <h3>Confirm this action?</h3>
+    <p id="confirm-body"></p>
+    <div class="row">
+      <button type="submit" value="allow" id="confirm-allow">Confirm</button>
+      <button type="submit" value="deny" id="confirm-deny">Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="./runtime/runtime.js"></script>
+<script src="./runtime/agents.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>

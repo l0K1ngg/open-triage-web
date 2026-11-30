@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Agent bridge</title></head>
+<body>
+<!--
+  Bridge page: the execution vehicle for peer calls (spec section 3.2 and
+  the reference pattern "a shared read runs in a hidden frame on the
+  partner's site"). Another agent site loads this page in a hidden iframe
+  and talks to it with postMessage. The bridge:
+    - only accepts messages from origins listed in this site's own
+      agent-manifest.json "allowed_peers";
+    - fetches and validates this site's network definition before running
+      anything (fail closed on an invalid network or an unknown name);
+    - runs the requested network's front agent deterministically in this
+      frame, using this site's own agent implementations;
+    - never receives a visitor key: the caller runs the peer with the
+      caller's router, and this frame never asks for one.
+  The same two files serve both this site and the peer site: each site has
+  runtime/ (runtime.js + agents.js) at its own root, so the relative
+  paths below resolve on either origin.
+-->
+<script src="../runtime/runtime.js"></script>
+<script src="../runtime/agents.js"></script>
+<script src="./bridge.js"></script>
+</body>
+</html>
