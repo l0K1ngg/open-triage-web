@@ -45,7 +45,7 @@
     "max_steps": 30,
 
     "link_labels": {
-        "https://superlative-tartufo-982fd3.netlify.app/peer_triage": "Peer Triage Helper"
+        "http://127.0.0.1:8081/peer_triage": "Peer Triage Helper"
     },
 
     "tools": [
@@ -80,7 +80,7 @@ How to work:
                 "triage",
                 "prioritizer",
                 "summarizer",
-                "https://superlative-tartufo-982fd3.netlify.app/peer_triage"
+                "http://127.0.0.1:8081/peer_triage"
             ],
             "x-runtime": {
                 "deterministic": "routeRequest",
