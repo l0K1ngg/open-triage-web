@@ -267,9 +267,13 @@
 
   /* ---------------- boot ------------------------------------------------- */
   async function boot() {
+    // The site may be served from a subpath (e.g. GitHub Pages project
+    // pages), so resolve public files against this page's own directory,
+    // never against the domain root.
+    var siteBase = new URL('./', window.location.href).href;
     renderSettings();
     renderTasks();
-    $('call-url').textContent = window.location.origin + '/open_triage';
+    $('call-url').textContent = siteBase + 'open_triage';
     try {
       manifest = await fetch('agent-manifest.json').then(function (r) {
         if (!r.ok) throw new Error('agent-manifest.json: HTTP ' + r.status);
@@ -283,7 +287,7 @@
         agents: window.OpenTriageAgents,
         links: links,
         manifest: manifest,
-        siteBase: window.location.origin + '/',
+        siteBase: siteBase,
         onTrace: onTrace,
         requestConsent: function (info) {
           var text = 'The triage network wants to contact ' + info.origin + ' to run the "' + info.network + '" network.\n\nPurpose: ' + info.purpose + '\nRequest: "' + info.preview + '"\n\nYour key, if any, is never sent to the peer. The peer runs in this browser with your router and limits.';
@@ -295,7 +299,7 @@
         },
         createPeerFrame: createPeerFrame
       });
-      network = await runtime.loadNetwork(manifest, 'open_triage', window.location.origin + '/');
+      network = await runtime.loadNetwork(manifest, 'open_triage', siteBase);
       $('boot-status').textContent = 'Network "open_triage" loaded: ' + network.definition.tools.map(function (a) { return a.name; }).join(', ') + '. Front agent: ' + network.entry.front_man + '.';
       var chips = $('chips');
       (manifest.networks[0].sample_queries || []).forEach(function (q) {

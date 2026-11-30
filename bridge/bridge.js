@@ -32,15 +32,18 @@
 
   async function runPeer(networkName, request) {
     var manifest = await loadOwnManifest();
+    // This page lives at /bridge/; the site root is one level up. Resolve
+    // against it, never against the domain root (breaks on subpath hosting).
+    var siteBase = new URL('../', window.location.href).href;
     var runtime = window.OpenTriageRuntime.createRuntime({
       agents: window.OpenTriageAgents,
       manifest: manifest,
-      siteBase: window.location.origin + '/',
+      siteBase: siteBase,
       requestConsent: function () { return Promise.resolve(false); },
       requestActionConfirm: function () { return Promise.resolve(false); },
       createPeerFrame: null
     });
-    var network = await runtime.loadNetwork(manifest, networkName, window.location.origin + '/');
+    var network = await runtime.loadNetwork(manifest, networkName, siteBase);
     var out = await runtime.run(network, request, null);
     return { text: out.text, structured: out.structured || null };
   }
